@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2512
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.metaltankreservoircontainermanufacturing.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2512")
+  (:iri-base "https://itonami.cloud/ns/metal-tank-reservoir-container-manufacturing#")
+
+  (class :metal-tank-reservoir-container-manufacturing/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-tank-reservoir-container-manufacturing/DomainGovernedArtifact])
+    (:primary-key :metal-tank-reservoir-container-manufacturing/entityId)
+    (:required [:metal-tank-reservoir-container-manufacturing/entityId :metal-tank-reservoir-container-manufacturing/productCategory :metal-tank-reservoir-container-manufacturing/unitWeightKg :metal-tank-reservoir-container-manufacturing/defectRate :metal-tank-reservoir-container-manufacturing/batchOpenedAt :metal-tank-reservoir-container-manufacturing/batchClosedAt])
+    (:invariant "A batch must have at least one fabrication line assigned before it can transition to the quality-inspection state.")
+    (:meaning "governs the state machine of a production batch from opening through quality inspection to shipment dispatch"))
+
+  (class :metal-tank-reservoir-container-manufacturing/FabricationLine
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-tank-reservoir-container-manufacturing/DomainGovernedArtifact])
+    (:primary-key :metal-tank-reservoir-container-manufacturing/entityId)
+    (:required [:metal-tank-reservoir-container-manufacturing/entityId :metal-tank-reservoir-container-manufacturing/lineType :metal-tank-reservoir-container-manufacturing/operationalStatus :metal-tank-reservoir-container-manufacturing/lastMaintenanceAt :metal-tank-reservoir-container-manufacturing/isCalibrated])
+    (:invariant "A fabrication line cannot operate in production mode if its most recent maintenance is overdue by more than 72 hours.")
+    (:meaning "ensures that maintenance schedules are created before a line enters an overdue state"))
+
+  (class :metal-tank-reservoir-container-manufacturing/MaintenanceSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-tank-reservoir-container-manufacturing/DomainGovernedArtifact])
+    (:primary-key :metal-tank-reservoir-container-manufacturing/entityId)
+    (:required [:metal-tank-reservoir-container-manufacturing/entityId :metal-tank-reservoir-container-manufacturing/scheduledAt :metal-tank-reservoir-container-manufacturing/completedAt :metal-tank-reservoir-container-manufacturing/maintenanceType :metal-tank-reservoir-container-manufacturing/isOverdue])
+    (:invariant "A safety concern classified as critical must be escalated to the plant governor within 4 hours of reporting.")
+    (:meaning "enforces escalation rules for unresolved safety concerns based on severity level"))
+
+  (class :metal-tank-reservoir-container-manufacturing/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-tank-reservoir-container-manufacturing/DomainGovernedArtifact])
+    (:primary-key :metal-tank-reservoir-container-manufacturing/entityId)
+    (:required [:metal-tank-reservoir-container-manufacturing/entityId :metal-tank-reservoir-container-manufacturing/severityLevel :metal-tank-reservoir-container-manufacturing/reportedAt :metal-tank-reservoir-container-manufacturing/resolvedAt :metal-tank-reservoir-container-manufacturing/isResolved])
+    (:invariant "A shipment order cannot be dispatched if any linked production batch has a defect rate above the shop threshold.")
+    (:meaning "validates that a shipment order is only dispatched when all associated production batches have passed quality inspection"))
+
+  (class :metal-tank-reservoir-container-manufacturing/ShipmentOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-tank-reservoir-container-manufacturing/DomainGovernedArtifact])
+    (:primary-key :metal-tank-reservoir-container-manufacturing/entityId)
+    (:required [:metal-tank-reservoir-container-manufacturing/entityId :metal-tank-reservoir-container-manufacturing/destinationRegion :metal-tank-reservoir-container-manufacturing/totalWeightKg :metal-tank-reservoir-container-manufacturing/dispatchedAt :metal-tank-reservoir-container-manufacturing/isDelivered])
+    (:invariant "Once an audit ledger entry is recorded, its isImmutable flag must be true and no subsequent update action may modify its fields.")
+    (:meaning "guarantees that audit ledger entries are append-only and cannot be modified after recording"))
+
+  (class :metal-tank-reservoir-container-manufacturing/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:metal-tank-reservoir-container-manufacturing/DomainGovernedArtifact])
+    (:primary-key :metal-tank-reservoir-container-manufacturing/entityId)
+    (:required [:metal-tank-reservoir-container-manufacturing/entityId :metal-tank-reservoir-container-manufacturing/actionKind :metal-tank-reservoir-container-manufacturing/recordedAt :metal-tank-reservoir-container-manufacturing/governorDecision :metal-tank-reservoir-container-manufacturing/isImmutable])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An append-only record in the plant operations audit ledger, capturing state transitions and governance decisions."))
+
+  (relation :metal-tank-reservoir-container-manufacturing/batchProducedOnLine
+    (:from :metal-tank-reservoir-container-manufacturing/ProductionBatch)
+    (:to :metal-tank-reservoir-container-manufacturing/FabricationLine)
+    (:foreign-key :metal-tank-reservoir-container-manufacturing/entityId))
+
+  (relation :metal-tank-reservoir-container-manufacturing/lineMaintenanceScheduled
+    (:from :metal-tank-reservoir-container-manufacturing/FabricationLine)
+    (:to :metal-tank-reservoir-container-manufacturing/MaintenanceSchedule)
+    (:foreign-key :metal-tank-reservoir-container-manufacturing/entityId))
+
+  (relation :metal-tank-reservoir-container-manufacturing/batchSafetyConcern
+    (:from :metal-tank-reservoir-container-manufacturing/ProductionBatch)
+    (:to :metal-tank-reservoir-container-manufacturing/SafetyConcern)
+    (:foreign-key :metal-tank-reservoir-container-manufacturing/entityId))
+
+  (relation :metal-tank-reservoir-container-manufacturing/batchShippedViaOrder
+    (:from :metal-tank-reservoir-container-manufacturing/ProductionBatch)
+    (:to :metal-tank-reservoir-container-manufacturing/ShipmentOrder)
+    (:foreign-key :metal-tank-reservoir-container-manufacturing/entityId))
+
+  (relation :metal-tank-reservoir-container-manufacturing/actionRecordedInLedger
+    (:from :metal-tank-reservoir-container-manufacturing/AuditLedgerEntry)
+    (:to :metal-tank-reservoir-container-manufacturing/ProductionBatch)
+    (:foreign-key :metal-tank-reservoir-container-manufacturing/entityId))
+
+  (action :metal-tank-reservoir-container-manufacturing/open-production-batch
+    (:target :metal-tank-reservoir-container-manufacturing/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Opens a new production batch on the fabrication floor, recording product category, target weight, and assigned lines."))
+
+  (action :metal-tank-reservoir-container-manufacturing/schedule-line-maintenance
+    (:target :metal-tank-reservoir-container-manufacturing/MaintenanceSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates or updates a maintenance schedule entry for a welding line, pressure-test rig, or forming line."))
+
+  (action :metal-tank-reservoir-container-manufacturing/flag-safety-concern
+    (:target :metal-tank-reservoir-container-manufacturing/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Flags a safety concern on the shop floor with severity classification and links it to the relevant production batch."))
+
+  (action :metal-tank-reservoir-container-manufacturing/dispatch-shipment-order
+    (:target :metal-tank-reservoir-container-manufacturing/ShipmentOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Dispatches a completed shipment of tanks, reservoirs, or containers of metal to the designated destination region."))
+
+  (action :metal-tank-reservoir-container-manufacturing/append-audit-ledger-entry
+    (:target :metal-tank-reservoir-container-manufacturing/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable entry to the plant operations audit ledger, recording a state transition or governance decision."))
+
+)
