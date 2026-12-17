@@ -1,22 +1,16 @@
-export {
-  appendAuditLedgerEntry,
-  dispatchShipmentOrder,
-  flagSafetyConcern,
-  openProductionBatch,
-  scheduleLineMaintenance,
-} from './ontology/actions.js';
+export { confirmTaxonomyScheme, recordCrosswalkEdge, registerConceptNode } from './ontology/actions.js';
 export * as $Actions from './ontology/actions.js';
 export {} from './ontology/agents.js';
 export * as $Agents from './ontology/agents.js';
 export { DomainGovernedArtifact } from './ontology/interfaces.js';
 export * as $Interfaces from './ontology/interfaces.js';
 export {
-  AuditLedgerEntry,
-  FabricationLine,
-  MaintenanceSchedule,
-  ProductionBatch,
-  SafetyConcern,
-  ShipmentOrder,
+  RepositoryAnchor,
+  Isic2512ConceptNode,
+  Isic2512CrosswalkEdge,
+  Isic2512Receipt,
+  Isic2512SchemeEntry,
+  BunruiTaikeiScheme,
 } from './ontology/objects.js';
 export * as $Objects from './ontology/objects.js';
 export {} from './ontology/queries.js';
